@@ -1,0 +1,112 @@
+{
+  "name": "modelkit",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "ModelKit · 多协议模型客户端与 API 调试工作台",
+  "engines": {
+    "node": ">=24"
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    "./build": "./tools/build.mjs",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./protocols": {
+      "types": "./dist/protocols.d.ts",
+      "default": "./dist/protocols.js"
+    },
+    "./diagnostics": {
+      "types": "./dist/diagnostics.d.ts",
+      "default": "./dist/diagnostics.js"
+    },
+    "./snippets": {
+      "types": "./dist/snippets.d.ts",
+      "default": "./dist/snippets.js"
+    },
+    "./connections": {
+      "types": "./dist/connections.d.ts",
+      "default": "./dist/connections.js"
+    },
+    "./session": {
+      "types": "./dist/session.d.ts",
+      "default": "./dist/session.js"
+    },
+    "./probes": {
+      "types": "./dist/probes.d.ts",
+      "default": "./dist/probes.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./local": {
+      "types": "./dist/local.d.ts",
+      "default": "./dist/local.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    },
+    "./demo": {
+      "types": "./dist/demo.d.ts",
+      "default": "./dist/demo.js"
+    },
+    "./ui/style.css": "./dist/ui/style.css"
+  },
+  "bin": {
+    "modelkit": "dist/server/cli.js"
+  },
+  "files": [
+    "dist",
+    "tools/build.mjs",
+    "docs",
+    "examples",
+    "apps/web/dist"
+  ],
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "prepack": "npm run build:web",
+    "pretest": "npm run build",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run build && tsc -p tsconfig.check.json",
+    "dev": "vite apps/web",
+    "build:web": "npm run build && vite build apps/web",
+    "test:web": "playwright test --config apps/web/playwright.config.ts",
+    "serve": "npm run build:web && node dist/server/cli.js",
+    "test:install": "node tools/build.mjs --if-needed && node tools/test-install.mjs"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "~5.9.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.577.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@playwright/test": "^1.61.1",
+    "vite": "8.4.4"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.577.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "lucide-react": {
+      "optional": true
+    }
+  }
+}

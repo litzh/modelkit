@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tgz
+*.tsbuildinfo
+.dist-*/
+.env
+.env.*
+modelkit.local.json
+playwright-report/
+test-results/
+.DS_Store

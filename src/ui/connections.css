@@ -1,0 +1,402 @@
+/* Shared controls stay scoped when this panel is embedded in another application. */
+.mk-conn,
+.mk-manager,
+.mk-probes {
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+  color: #182237;
+  overflow-wrap: anywhere;
+  & *,
+  & *::after,
+  & *::before {
+    box-sizing: border-box;
+  }
+  & svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  & :is(button, input, select, textarea) {
+    border: 1px solid #dce1eb;
+    border-radius: 7px;
+    color: #182237;
+    background: #fff;
+    font: inherit;
+    min-width: 0;
+  }
+  & :is(input:not([type='checkbox']), select, textarea) {
+    display: block;
+    width: 100%;
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  & textarea {
+    font:
+      12px/1.55 ui-monospace,
+      monospace;
+    resize: vertical;
+  }
+  & :is(input, textarea)::placeholder {
+    color: #8792a8;
+  }
+  & input[readonly] {
+    background: #f7f8fc;
+  }
+  & input[type='checkbox'] {
+    accent-color: #4f46e5;
+    margin: 0;
+    width: 15px;
+    height: 15px;
+  }
+  & button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    color: #364256;
+    cursor: pointer;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  & button:hover:not(:disabled) {
+    color: #4338ca;
+    border-color: #b9b7fb;
+    background: #f5f5ff;
+  }
+  & button.mk-primary {
+    color: white;
+    background: #4f46e5;
+    border-color: #4f46e5;
+  }
+  & button.mk-primary:hover:not(:disabled) {
+    color: white;
+    background: #4338ca;
+    border-color: #4338ca;
+  }
+  & :is(input, select, textarea, button):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  & :is(input, textarea, select, button, summary):focus-visible {
+    outline: 2px solid #aaa7fa;
+    outline-offset: 1px;
+  }
+  & label {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    font-size: 12px;
+    color: #465267;
+  }
+  & .mk-check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  & .mk-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  & small {
+    font-size: 12px;
+    color: #667085;
+  }
+  & summary {
+    cursor: pointer;
+  }
+  & details[open] > :not(summary) {
+    margin-top: 9px;
+  }
+  & [role='alert'] {
+    color: #b42318;
+  }
+}
+.mk-conn {
+  & .mk-cbar {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 29px;
+  }
+  & .mk-cbar strong {
+    margin-right: auto;
+    font-size: 14px;
+  }
+  & .mk-cbar button,
+  & .mk-list button,
+  & .mk-cactive small button {
+    border-color: transparent;
+    background: transparent;
+    padding: 5px;
+    color: #526179;
+  }
+  & .mk-list {
+    display: grid;
+    gap: 16px;
+    margin: 17px 0 21px;
+  }
+  & .mk-caption {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 6px;
+    color: #526179;
+    font-size: 12px;
+  }
+  & .mk-caption svg {
+    width: 14px;
+    height: 14px;
+  }
+  & .mk-caption small {
+    margin-left: auto;
+    color: #667085;
+    font-size: 11px;
+    white-space: nowrap;
+    background: #f2f4f8;
+    border-radius: 5px;
+    padding: 1px 6px;
+  }
+  & .mk-list button {
+    display: flex;
+    width: 100%;
+    padding: 8px 11px;
+    justify-content: start;
+    gap: 10px;
+    text-align: left;
+    & span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    & small {
+      margin-left: auto;
+    }
+    & i {
+      display: block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #c5cada;
+      flex: none;
+    }
+    &[aria-pressed='true'] {
+      color: #4338ca;
+      background: #eeedff;
+      font-weight: 600;
+    }
+    &[aria-pressed='true'] i {
+      background: #5146e5;
+    }
+  }
+  & .mk-cactive {
+    display: grid;
+    gap: 13px;
+    border-top: 1px solid #e3e6ed;
+    padding-top: 14px;
+  }
+  & .mk-cactive summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+  }
+  & .mk-cactive summary::-webkit-details-marker {
+    display: none;
+  }
+  & .mk-cactive details[open] svg {
+    transform: rotate(180deg);
+  }
+  & .mk-cactive .mk-fields {
+    grid-template-columns: 100%;
+  }
+}
+dialog.mk-manager {
+  width: min(800px, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  padding: 0;
+  color: #182237;
+  background: white;
+  border: 1px solid #e3e6ed;
+  border-radius: 14px;
+  box-shadow: 0 16px 65px #18223735;
+  &::backdrop {
+    background: #19264152;
+  }
+  & .mk-mhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px 10px;
+    font-size: 17px;
+  }
+  & .mk-mhead button {
+    padding: 6px;
+    border-color: transparent;
+  }
+  & .mk-mgrid,
+  & .mk-mbar {
+    display: grid;
+    gap: 26px;
+    grid-template-columns: 1fr 1fr;
+    padding: 16px 22px;
+  }
+  & .mk-mbar {
+    padding-top: 4px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e3e6ed;
+  }
+  & fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  & legend {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 0 12px;
+  }
+  & details {
+    color: #465267;
+  }
+  & details small {
+    display: block;
+  }
+  & .mk-warning {
+    color: #9e5600;
+  }
+  & button.mk-danger {
+    align-self: start;
+    color: #b42318;
+    border-color: transparent;
+    padding-left: 0;
+  }
+  & .mk-save {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    background: white;
+    border-top: 1px solid #e3e6ed;
+    position: sticky;
+    bottom: 0;
+  }
+  & .mk-save :first-child {
+    margin-right: auto;
+  }
+}
+.mk-probes {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 8px 0;
+  & header,
+  & .mk-probe-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & header div {
+    margin-right: auto;
+  }
+  & strong {
+    font-size: 17px;
+  }
+  & p {
+    margin: 0;
+    color: #667085;
+    font-size: 13px;
+  }
+  & :is([role='status'], [role='alert']) {
+    margin: 0 0 12px;
+  }
+  & .mk-probe-summary {
+    margin: 20px 0 13px;
+  }
+  & .mk-probe-summary small {
+    margin-left: auto;
+  }
+  & label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #182237;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  & .mk-probe-rows {
+    background: white;
+    border: 1px solid #e3e6ed;
+    border-radius: 10px;
+  }
+  & .mk-probe-row {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 112px 85px 78px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  & .mk-probe-row + .mk-probe-row {
+    border-top: 1px solid #eef0f4;
+  }
+  & .mk-probe-row small {
+    font-variant-numeric: tabular-nums;
+  }
+  & .mk-probe-row span {
+    font-size: 12px;
+    color: #667085;
+  }
+  & span[data-result='passed'] {
+    color: #047857;
+  }
+  & span[data-result='accepted'] {
+    color: #4338ca;
+  }
+  & span[data-result='error'] {
+    color: #b42318;
+  }
+  & span[data-result='unsupported'] {
+    color: #9e5600;
+  }
+}
+@media (max-width: 850px) {
+  .mk-probes .mk-probe-row {
+    grid-template-columns: 1fr auto auto;
+    gap: 6px 10px;
+    padding: 11px;
+  }
+  .mk-probes .mk-probe-row p {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 650px) {
+  dialog.mk-manager {
+    & .mk-mgrid {
+      grid-template-columns: 100%;
+      padding: 14px;
+    }
+    & .mk-mbar {
+      gap: 10px;
+      padding: 4px 14px 12px;
+    }
+    & .mk-save {
+      flex-wrap: wrap;
+      justify-content: end;
+      padding: 11px 14px;
+    }
+    & .mk-save [role='alert'] {
+      flex-basis: 100%;
+    }
+  }
+  .mk-probes .mk-probe-summary small {
+    margin: 0;
+    width: 100%;
+  }
+}
