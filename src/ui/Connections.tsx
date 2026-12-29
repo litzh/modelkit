@@ -18,15 +18,54 @@ import { discoverLocal, localFetch, type LocalTarget } from '../local.ts'
 import { RequestError } from '../transport.ts'
 
 const storeKey = 'modelkit.connections.v1'
-function restore() {
-  const fallback: ConnectionBook = { connections: [], profiles: [] }
-  if (typeof window === 'undefined') return { book: fallback, error: '' }
-  try {
-    const raw = localStorage.getItem(storeKey)
-    return { book: raw ? decodeBook(raw) : fallback, error: '' }
-  } catch {
-    return { book: fallback, error: '本地连接设置不可用，保存会覆盖旧记录。' }
+interface Snapshot {
+  book: ConnectionBook
+  remembered: Set<string>
+  raw: string | null
+  memoryOnly?: boolean
+  unreadable?: boolean
+  generation: Map<string, number>
+  error: string
+}
+function restore(previous?: Snapshot): Snapshot {
+  const empty: Snapshot = {
+    book: { connections: [], profiles: [] },
+    remembered: new Set(),
+    raw: null,
+    generation: new Map(),
+    error: '',
   }
+  if (typeof window === 'undefined') return empty
+  if (previous?.memoryOnly) return previous
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(storeKey)
+  } catch {
+    return { ...empty, memoryOnly: true, error: '浏览器存储不可用，连接和密钥仅在当前页面生效。' }
+  }
+  if (previous && previous.raw === raw) return previous
+  if (!raw) return empty
+  try {
+    const book = decodeBook(raw)
+    const remembered = new Set(book.connections.filter((c) => c.apiKey).map((c) => c.id))
+    // Only preserve a tab-only key when the persisted connection is unchanged.
+    for (const service of book.connections) {
+      if (service.apiKey || previous?.remembered.has(service.id)) continue
+      const old = previous?.book.connections.find((c) => c.id === service.id)
+      if (!old?.apiKey) continue
+      const { apiKey, ...fields } = old
+      if (JSON.stringify(fields) === JSON.stringify(service)) service.apiKey = apiKey
+    }
+    return { ...empty, book, raw, remembered }
+  } catch {
+    return { ...empty, raw, unreadable: true, error: '无法读取连接设置，已保留原始记录。' }
+  }
+}
+function serviceSnapshot(book: ConnectionBook, id: string) {
+  return JSON.stringify([
+    book.connections.find((c) => c.id === id),
+    book.profiles.filter((p) => p.connectionId === id),
+  ])
 }
 function upsert<T extends { id: string }>(rows: T[], value: T) {
   return rows.some((x) => x.id === value.id)
@@ -35,15 +74,51 @@ function upsert<T extends { id: string }>(rows: T[], value: T) {
 }
 
 export function useConnections() {
-  const [state, update] = useState(restore)
+  const [state, update] = useState(() => restore())
+  const current = useRef(state)
   const [demo] = useState(demoBook)
   const [targets, setTargets] = useState<LocalTarget[]>([])
   const [active, setActive] = useState(demo.profiles[0].id)
   const [edits, modify] = useState(new Map<string, Profile>())
-  const { book } = state
-  const [remembered, remember] = useState(
-    () => new Set(book.connections.filter((c) => c.apiKey).map((c) => c.id)),
-  )
+  const { book, remembered } = state
+  function refresh() {
+    const latest = restore(current.current)
+    if (latest !== current.current) {
+      const old = current.current
+      // Invalidate only editors for the services changed by the other tab.
+      // Unrelated service drafts, including their tab-only keys, stay intact.
+      latest.generation = new Map(old.generation)
+      for (const { id } of old.book.connections) {
+        if (serviceSnapshot(old.book, id) !== serviceSnapshot(latest.book, id))
+          latest.generation.set(id, (old.generation.get(id) ?? 0) + 1)
+      }
+      current.current = latest
+      update(latest)
+      modify(
+        (edits) =>
+          new Map(
+            [...edits].filter(
+              ([, p]) =>
+                serviceSnapshot(old.book, p.connectionId) ===
+                serviceSnapshot(latest.book, p.connectionId),
+            ),
+          ),
+      )
+    }
+    return latest
+  }
+  useEffect(() => {
+    function changed(event: StorageEvent) {
+      if (event.key === storeKey || event.key === null) refresh()
+    }
+    window.addEventListener('storage', changed)
+    window.addEventListener('pageshow', refresh)
+    refresh()
+    return () => {
+      window.removeEventListener('storage', changed)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [])
   useEffect(() => {
     let alive = true
     void discoverLocal().then((items) => {
@@ -81,54 +156,73 @@ export function useConnections() {
       return next
     })
   }
-  function persist(next: ConnectionBook, keys: Set<string>) {
-    const storage = encodeBook(next, keys)
-    let error = ''
-    try {
-      localStorage.setItem(storeKey, storage)
-    } catch {
-      error = '无法写入浏览器存储，本次修改仅在当前页面生效。之前保存的密钥可能仍在浏览器中。'
+  async function persist(
+    id: string,
+    change: (base: ConnectionBook, keys: Set<string>) => ConnectionBook,
+  ) {
+    const commit = () => {
+      const latest = refresh()
+      if (latest.unreadable) throw Error(latest.error)
+      if (serviceSnapshot(latest.book, id) !== serviceSnapshot(book, id))
+        throw Error('此连接已在其他页面更改或删除，请重新打开后再试。')
+      const keys = new Set(latest.remembered)
+      const next = change(latest.book, keys)
+      if (latest.memoryOnly) {
+        current.current = { ...latest, book: next }
+        update(current.current)
+        return
+      }
+      const storage = encodeBook(next, keys)
+      let raw = latest.raw
+      let error = ''
+      try {
+        localStorage.setItem(storeKey, storage)
+        raw = storage
+      } catch {
+        error = '无法写入浏览器存储，本次修改仅在当前页面生效。之前保存的密钥可能仍在浏览器中。'
+      }
+      current.current = { book: next, remembered: keys, raw, error, generation: latest.generation }
+      update(current.current)
     }
-    remember(keys)
-    update({ book: next, error })
+    if (!current.current.memoryOnly && navigator.locks)
+      await navigator.locks.request(storeKey, commit)
+    else commit()
   }
-  function save(service: Connection, preset: Profile | undefined, saveKey: boolean) {
+  async function save(service: Connection, preset: Profile | undefined, saveKey: boolean) {
     const clean = validateConnection(service)
     if (
       clean.localId &&
       !targets.some((t) => t.id === clean.localId && t.baseUrl === clean.baseUrl)
     )
       throw Error('当前本地服务未提供这个目标，请重新选择。')
-    const keys = new Set(remembered)
-    if (saveKey && clean.apiKey && !clean.localId) keys.add(clean.id)
-    else keys.delete(clean.id)
-    persist(
-      {
-        connections: upsert(book.connections, clean),
-        profiles: preset ? upsert(book.profiles, validateProfile(preset, clean)) : book.profiles,
-      },
-      keys,
-    )
+    await persist(clean.id, (base, keys) => {
+      if (saveKey && clean.apiKey && !clean.localId) keys.add(clean.id)
+      else keys.delete(clean.id)
+      return {
+        connections: upsert(base.connections, clean),
+        profiles: preset ? upsert(base.profiles, validateProfile(preset, clean)) : base.profiles,
+      }
+    })
     if (preset) {
       reset(preset.id)
       setActive(preset.id)
     }
   }
-  function remove(serviceId: string, presetId?: string) {
-    const keys = new Set(remembered)
-    if (!presetId) keys.delete(serviceId)
+  async function remove(serviceId: string, presetId?: string) {
     const keep = (p: Profile) => (presetId ? p.id !== presetId : p.connectionId !== serviceId)
-    const next = book.profiles.filter(keep)
-    persist(
-      {
-        connections: book.connections.filter((c) => !!presetId || c.id !== serviceId),
-        profiles: next,
-      },
-      keys,
-    )
+    await persist(serviceId, (base, keys) => {
+      if (!presetId) keys.delete(serviceId)
+      return {
+        connections: base.connections.filter((c) => !!presetId || c.id !== serviceId),
+        profiles: base.profiles.filter(keep),
+      }
+    })
     modify((prev) => new Map([...prev].filter(([, p]) => keep(p))))
     if (!keep(profile))
-      setActive(next.find((p) => p.connectionId === serviceId)?.id ?? demo.profiles[0].id)
+      setActive(
+        current.current.book.profiles.find((p) => p.connectionId === serviceId)?.id ??
+          demo.profiles[0].id,
+      )
   }
   return {
     connections,
@@ -144,10 +238,16 @@ export function useConnections() {
     remove,
     remembered,
     error: state.error,
+    generation: state.generation,
   }
 }
 
-export type Workspace = ReturnType<typeof useConnections>
+type BrowserWorkspace = ReturnType<typeof useConnections>
+export type Workspace = Omit<BrowserWorkspace, 'save' | 'remove' | 'generation'> & {
+  save: (...args: Parameters<BrowserWorkspace['save']>) => void | Promise<void>
+  remove: (...args: Parameters<BrowserWorkspace['remove']>) => void | Promise<void>
+  generation?: ReadonlyMap<string, number>
+}
 type Props = { workspace: Workspace }
 
 function Protocol({ value, onChange }: { value: ApiProtocol; onChange: (v: ApiProtocol) => void }) {
@@ -375,7 +475,7 @@ function ServiceForm({
       setLoading(false)
     }
   }
-  function save(e: FormEvent) {
+  async function save(e: FormEvent) {
     e.preventDefault()
     setError('')
     try {
@@ -389,17 +489,21 @@ function ServiceForm({
             extraBody: jsonObject(extra, '扩展请求体'),
           }
         : undefined
-      workspace.save(data, model, remember)
+      await workspace.save(data, model, remember)
       if (model) onClose()
       else setMessage('已保存连接。继续填写模型 ID 即可创建预设。')
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败。')
     }
   }
-  function remove(preset: boolean) {
+  async function remove(preset: boolean) {
     if (!confirm(preset ? '删除此模型预设？' : '删除此服务连接及其全部预设？')) return
-    workspace.remove(service.id, preset ? profile.id : undefined)
-    onClose()
+    try {
+      await workspace.remove(service.id, preset ? profile.id : undefined)
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '删除失败。')
+    }
   }
   return (
     <form onSubmit={save}>
@@ -662,7 +766,7 @@ export function ConnectionManager({
         </select>
       </div>
       <ServiceForm
-        key={id + '/' + (preset?.id ?? '')}
+        key={id + '/' + (preset?.id ?? '') + '/' + (workspace.generation?.get(id) ?? 0)}
         workspace={workspace}
         initial={service}
         initialProfile={preset}

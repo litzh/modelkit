@@ -52,7 +52,7 @@ ModelKit 处理单次模型生成和工具调用的协议表示。使用方决�
 
 ## 作为依赖
 
-`npm pack` 构建 SDK、声明、命令行和静态网页。可在另一个项目中安装生成的 `modelkit-0.1.0.tgz`，执行 `npx modelkit --port 4288`。核心运行时只依赖 Zod。使用 React 组件时还需安装 React 19、React DOM 19 和 lucide-react。
+`npm pack` 构建 SDK、声明、命令行和静态网页。可在另一个项目中安装生成的 `modelkit-0.1.1.tgz`，执行 `npx modelkit --port 4288`。核心运行时只依赖 Zod。使用 React 组件时还需安装 React 19、React DOM 19 和 lucide-react。
 
 ```tsx
 import { Debugger } from 'modelkit/ui'

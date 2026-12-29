@@ -1,6 +1,6 @@
 {
   "name": "modelkit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "private": true,
   "description": "ModelKit · 多协议模型客户端与 API 调试工作台",
